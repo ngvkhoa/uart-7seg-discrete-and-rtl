@@ -1,4 +1,6 @@
-# UART-to-7-Segment Display: Discrete 74HC Logic PCB & SystemVerilog RTL
+# UART-to-7-Segment Display Controller (Discrete 74HC Logic & SystemVerilog RTL)
+
+[![SystemVerilog Lint Check](https://github.com/ngvkhoa/uart-7seg-discrete-and-rtl/actions/workflows/rtl_lint.yml/badge.svg)](https://github.com/ngvkhoa/uart-7seg-discrete-and-rtl/actions/workflows/rtl_lint.yml)
 
 ## Overview
 
