@@ -22,7 +22,7 @@ This repository implements a **UART (9600 bps, 8N1) receiver and 2-digit Hexadec
 │       └── rtl_lint.yml        # Automated Verilator lint check on push
 ├── constraints/
 │   └── Nexys-A7-100T.xdc       # Pinout and 100 MHz clock constraints for Nexys A7-100T
-├── docs/                       # Schematics, 3D renders, and oscilloscope captures
+├── docs/                       # Schematics, 3D renders, and simulation captures
 ├── pcb/                        # EasyEDA source files, Gerber archive, and BOM (59 components)
 ├── proteus/                    # Proteus simulation project (.pdsprj) and 512-byte ROM binary
 ├── rtl/
@@ -100,24 +100,27 @@ This repository implements a **UART (9600 bps, 8N1) receiver and 2-digit Hexadec
 
 ---
 
-## Hardware & Simulation Verification
-
-Both the Proteus simulation and the physical breadboard prototype (measured on a **Yokogawa DL1740** digital oscilloscope) verify identical frame timing when receiving ASCII `'A'` (`0x41` = `0b01000001`, transmitted LSB-first) and displaying **`41`** on the 7-segment LEDs:
-
-| Proteus Simulation | Breadboard Prototype (Yokogawa DL1740) |
-| --- | --- |
-|  |  |
-
-| Channel | Color | Signal | Waveform Behavior (`'A'` / `0x41` Frame) |
-| --- | --- | --- | --- |
-| **CH1** | Yellow | `RX_LINE` | Drops LOW on Start bit (`0`), transmits LSB-first data bits `1-0-0-0-0-0-1-0`, and returns HIGH on Stop bit (`1`). |
-| **CH2** | Cyan | `RX_BUSY` | Asserts HIGH on the Start-bit falling edge and stays active until count 9 (Stop bit) resets the FSM. |
-| **CH3** | Magenta | `SAMPLE_CLK` | Generates 9 rising-edge pulses centered in the middle of the Start bit and `D0..D7` to shift bits into `74HC164`. |
-| **CH4** | Green | `LATCH_CLK` | Emits a single rising-edge pulse at the end of the frame (as `RX_BUSY` falls) to latch `0x41` into `74HC574`. |
-
----
-
 ## Quick Start
 
 1. **Proteus / Discrete PCB:** Open the `.pdsprj` file in `proteus/` with the 512-byte ROM binary loaded into `AT28C16`, or power the `UART-7S Display` PCB via USB-C. Send ASCII `'A'` (`0x41`) at `9600 bps, 8N1` to display **`41`**.
 2. **Vivado / Nexys A7-100T:** Add all files in `rtl/` and `constraints/` to a Vivado project (`xc7a100tcsg324-1`), generate the bitstream, and program the board. Sending `'A'` (`0x41`) at `9600 bps, 8N1` displays **`41`** on the rightmost two 7-segment digits, lights `01000001` on `led[7:0]`, and echoes `'A'` back to the terminal.
+
+---
+
+## Waveform Verification (`'A'` = `0x41`)
+
+Captured waveforms from Proteus simulation and the breadboard prototype (Yokogawa DL1740) when receiving ASCII `'A'` (`0x41` = `0b01000001`, sent LSB-first):
+
+* **CH1 (Yellow) – `RX_LINE`:** Starts HIGH (idle), drops LOW at the Start bit, toggles through the 8 data bits (`1-0-0-0-0-0-1-0`), and returns HIGH at the Stop bit.
+* **CH2 (Cyan) – `RX_BUSY`:** Rises HIGH at the Start-bit falling edge and remains HIGH as a single wide pulse across the frame until resetting LOW at the Stop bit.
+* **CH3 (Magenta) – `SAMPLE_CLK`:** Produces 9 sampling pulses centered in each bit period (Start bit + 8 data bits) while `RX_BUSY` is active, then stays LOW.
+* **CH4 (Green) – `LATCH_CLK`:** Stays LOW during reception and generates 1 narrow rising-edge pulse at the end of the frame (as `RX_BUSY` falls) to latch `0x41` into the output register.
+
+| Proteus Simulation | Breadboard Prototype (Yokogawa DL1740) |
+| --- | --- |
+|  |  |
+**Proteus Simulation:**
+![Proteus Oscilloscope](docs/oscilloscope_proteus.png)
+
+**Breadboard Prototype (Yokogawa DL1740):**
+![Hardware Oscilloscope](docs/oscilloscope_DL1740.png)
