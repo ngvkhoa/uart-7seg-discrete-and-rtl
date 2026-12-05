@@ -116,9 +116,6 @@ Captured waveforms from Proteus simulation and the breadboard prototype (Yokogaw
 * **CH3 (Magenta) – `SAMPLE_CLK`:** Produces 9 sampling pulses centered in each bit period (Start bit + 8 data bits) while `RX_BUSY` is active, then stays LOW.
 * **CH4 (Green) – `LATCH_CLK`:** Stays LOW during reception and generates 1 narrow rising-edge pulse at the end of the frame (as `RX_BUSY` falls) to latch `0x41` into the output register.
 
-| Proteus Simulation | Breadboard Prototype (Yokogawa DL1740) |
-| --- | --- |
-|  |  |
 **Proteus Simulation:**
 ![Proteus Oscilloscope](docs/oscilloscope_proteus.png)
 
