@@ -22,7 +22,7 @@ This repository implements a **UART (9600 bps, 8N1) receiver and 2-digit Hexadec
 │       └── rtl_lint.yml        # Automated Verilator lint check on push
 ├── constraints/
 │   └── Nexys-A7-100T.xdc       # Pinout and 100 MHz clock constraints for Nexys A7-100T
-├── docs/                       # Schematics, 3D renders, and simulation captures
+├── docs/                       # Schematics, 3D renders, and oscilloscope captures
 ├── pcb/                        # EasyEDA source files, Gerber archive, and BOM (59 components)
 ├── proteus/                    # Proteus simulation project (.pdsprj) and 512-byte ROM binary
 ├── rtl/
@@ -32,6 +32,7 @@ This repository implements a **UART (9600 bps, 8N1) receiver and 2-digit Hexadec
 │   └── seven_seg_hex.sv        # Common-Anode Hex decoder and ~763 Hz digit multiplexer
 ├── .gitignore                  # Excludes Vivado and Proteus temporary build files
 └── README.md
+
 ```
 
 ---
@@ -51,6 +52,7 @@ This repository implements a **UART (9600 bps, 8N1) receiver and 2-digit Hexadec
        |                    | (I/O0..I/O6)
        v                    v
 [MMBT3904 x2] ------> [2x 7-Segment LED (CC)]
+
 ```
 
 * **USB-C & Power Protection:** 16-pin USB-C connector with dual `5.1 kOhm` CC resistors, `500 mA` PTC fuse (`0805L050WR`), `SMAJ5.0A` TVS diode, and `CH340N` configured at `5.0 V` logic level.
@@ -82,18 +84,36 @@ This repository implements a **UART (9600 bps, 8N1) receiver and 2-digit Hexadec
                         |                     v             |
                         |            {ca..cg, dp, an[7:0]}  |
                         +-----------------------------------+
+
 ```
 
 | Signal Group | Port Name | FPGA Pin | Description |
-| :--- | :--- | :---: | :--- |
+| --- | --- | --- | --- |
 | **System** | `clk` | `E3` | `100 MHz` system clock (`CLKS_PER_BIT = 10417`) |
-| | `rst` | `N17` | `BTNC` push-button (Active-HIGH reset) |
+|  | `rst` | `N17` | `BTNC` push-button (Active-HIGH reset) |
 | **UART** | `uart_rx` | `C4` | Serial input from FT2232HQ USB-UART bridge |
-| | `uart_tx` | `D4` | Serial output to FT2232HQ USB-UART bridge |
+|  | `uart_tx` | `D4` | Serial output to FT2232HQ USB-UART bridge |
 | **7-Segment** | `ca` .. `cg`, `dp` | `T10, R10, K16, K13, P15, T11, L18, H15` | Active-LOW segment cathodes |
-| | `an[1:0]` | `J18, J17` | Active-LOW digit anodes (Upper and lower Hex nibbles) |
-| | `an[7:2]` | `U13, K2, T14, P14, J14, T9` | Unused digits tied HIGH to prevent ghosting |
+|  | `an[1:0]` | `J18, J17` | Active-LOW digit anodes (Upper and lower Hex nibbles) |
+|  | `an[7:2]` | `U13, K2, T14, P14, J14, T9` | Unused digits tied HIGH to prevent ghosting |
 | **Debug LEDs** | `led[7:0]` | `U16` .. `H17` | Parallel 8-bit binary readout of received byte |
+
+---
+
+## Hardware & Simulation Verification
+
+Both the Proteus simulation and the physical breadboard prototype (measured on a **Yokogawa DL1740** digital oscilloscope) verify identical frame timing when receiving ASCII `'A'` (`0x41` = `0b01000001`, transmitted LSB-first) and displaying **`41`** on the 7-segment LEDs:
+
+| Proteus Simulation | Breadboard Prototype (Yokogawa DL1740) |
+| --- | --- |
+|  |  |
+
+| Channel | Color | Signal | Waveform Behavior (`'A'` / `0x41` Frame) |
+| --- | --- | --- | --- |
+| **CH1** | Yellow | `RX_LINE` | Drops LOW on Start bit (`0`), transmits LSB-first data bits `1-0-0-0-0-0-1-0`, and returns HIGH on Stop bit (`1`). |
+| **CH2** | Cyan | `RX_BUSY` | Asserts HIGH on the Start-bit falling edge and stays active until count 9 (Stop bit) resets the FSM. |
+| **CH3** | Magenta | `SAMPLE_CLK` | Generates 9 rising-edge pulses centered in the middle of the Start bit and `D0..D7` to shift bits into `74HC164`. |
+| **CH4** | Green | `LATCH_CLK` | Emits a single rising-edge pulse at the end of the frame (as `RX_BUSY` falls) to latch `0x41` into `74HC574`. |
 
 ---
 
