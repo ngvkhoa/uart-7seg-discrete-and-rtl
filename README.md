@@ -10,6 +10,7 @@ This repository implements a **UART (9600 bps, 8N1) receiver and 2-digit Hexadec
 2. **FPGA RTL Architecture (SystemVerilog):** Synthesizable SystemVerilog modules implementing a 2-FF synchronized UART receiver, a 1-byte buffered UART loopback transmitter, and a multiplexed Common-Anode 7-segment driver on the Digilent Nexys A7-100T board.
 
 ![3D PCB Render](docs/PCB_review.png)
+![PCB Completed](docs/completed_pcb.jpg)
 
 ---
 
